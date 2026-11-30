@@ -1,5 +1,9 @@
 # Build stage
-FROM golang:1.25-alpine AS builder
+FROM --platform=$BUILDPLATFORM golang:1.25-alpine AS builder
+
+# BuildKit target platform args: cross-compile instead of emulating
+ARG TARGETOS
+ARG TARGETARCH
 
 WORKDIR /build
 
@@ -13,8 +17,8 @@ RUN go mod download
 # Copy source
 COPY . .
 
-# Build static binary
-RUN CGO_ENABLED=0 GOOS=linux go build \
+# Build static binary (native build host, cross-compiled to target arch)
+RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-arm64} go build \
     -ldflags="-s -w" \
     -o /server ./cmd/server
 
